@@ -53,6 +53,27 @@ An end-to-end prototype bridging **physical design / semiconductor manufacturing
 
 ---
 
+---
+
+## v2 Upgrade: Dual-Pupil Triton Kernel & EPE / MRC Pareto Ablation
+
+### Fused Triton Dual-Pupil Complex Multiply (`batch=64, 512×512 FP32`)
+| Implementation | Latency | Effective Bandwidth | Speedup | Max Abs Error |
+| :--- | :---: | :---: | :---: | :---: |
+| Eager PyTorch | `3.329 ms` | `161.3 GB/s` | `1.00×` | — |
+| **Fused Triton** | **`2.342 ms`** | **`229.3 GB/s`** | **`1.42×`** | **`0.00e+00`** |
+
+### ILT Quality vs. Mask Complexity (`2,760` Target Edge Points, `10 nm/px`)
+| Config | L2 (px) | PVB (nm²) | EPE avg | EPE max | Viol >10 nm | Polys | Verts | Specks |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Naive | `494` | `264,000` | `2.77 nm` | `35.97 nm` | `260` | `6` | `27` | `0` |
+| `tv=0.0` | `157` | **`178,400`** | `0.75 nm` | `21.97 nm` | `76` | `32` | `1,181` | `17` |
+| **`tv=0.002`** | **`155`** | `191,200` | **`0.74 nm`** | **`21.97 nm`** | `76` | `19` | `1,077` | `5` |
+| **`tv=0.01`** | `193` | `198,300` | `0.84 nm` | `21.97 nm` | **`68`** | `17` | `1,118` | `2` |
+| `tv=0.05` | `413` | `184,800` | `1.64 nm` | `28.00 nm` | `91` | `17` | `1,208` | **`0`** |
+
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/ilt_pareto_ablation.png" alt="ILT Pareto Ablation" width="100%" />
+
 ## Repository Files
 - `litho_ilt_mvp.py` — Pure NumPy/OpenCV CPU prototype with built-in binary GDSII writer (no PyTorch or `gdstk` required).
 - `litho_ilt_gpu_colab.py` — CUDA/PyTorch/Triton/FP4 benchmark & `gdstk` exporter designed for Google Colab (T4 GPU).
