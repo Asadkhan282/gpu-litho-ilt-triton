@@ -12,10 +12,10 @@ An end-to-end prototype bridging **physical design / semiconductor manufacturing
 ## Visual Results
 
 ### Closed-Loop Hotspot Fix (`FP16 CNN → GPU ILT → Defocus Re-Verify`)
-[closed_loop_summary.png]
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/closed_loop_summary.png" alt="Closed-Loop Summary" width="100%" />
 
 ### 5-Panel ILT Optimization Report (`256×256` Metal Clip)
-[ilt_optimization_report.png]
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/ilt_optimization_report.png" alt="ILT Optimization Report" width="100%" />
 
 ---
 
