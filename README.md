@@ -1,0 +1,65 @@
+# GPU-Accelerated Computational Lithography: Hotspot Detection, Fused Triton ILT & GDSII Export
+
+An end-to-end prototype bridging **physical design / semiconductor manufacturing** and **GPU systems engineering**:
+1. **Physics-labeled lithography hotspot dataset** (1,200 `128×128` clips labeled via optical defocus + dose-variation FFT simulation)
+2. **Quantized Hotspot Detector CNN** (`FP32`, `FP16`, `BF16`, and block-scaled simulated `FP4 E2M1`)
+3. **Custom fused Triton kernel** (resist sigmoid threshold + L2 loss)
+4. **Differentiable FFT Optical ILT Optimizer** (CPU NumPy baseline + PyTorch CUDA)
+5. **Closed-loop verification & binary GDSII mask export** (`gdstk` + built-in pure-Python writer for **KLayout** inspection)
+
+---
+
+## Visual Results
+
+### Closed-Loop Hotspot Fix (`FP16 CNN → GPU ILT → Defocus Re-Verify`)
+[closed_loop_summary.png]
+
+### 5-Panel ILT Optimization Report (`256×256` Metal Clip)
+[ilt_optimization_report.png]
+
+---
+
+## Verified Benchmark Results (NVIDIA T4 GPU, `sm_75`)
+
+### 1. Custom Fused Triton Kernel vs. Eager PyTorch (`batch=64, 512×512 FP32`)
+| Implementation | Latency | Effective Bandwidth | Speedup | Max Abs Error |
+| :--- | :---: | :---: | :---: | :---: |
+| Eager PyTorch | `3.089 ms` | `65.2 GB/s` | `1.00×` | — |
+| **Fused Triton** | **`0.844 ms`** | **`238.6 GB/s`** | **`3.66×`** | `3.58e-07` |
+
+### 2. Differentiable Optical ILT Optimizer (`256×256` Metal Clip, 160 Adam Steps)
+| Backend | Runtime | ms/iter | L2 Error (Naive → ILT) | PVBand (Naive → ILT) |
+| :--- | :---: | :---: | :---: | :---: |
+| CPU (NumPy) | `2.36 s` | `14.75 ms` | `494 → 156 px` (`−68.4%`) | `2,640 → 1,912 px` (`−27.6%`) |
+| **GPU (PyTorch CUDA, T4)** | **`0.598 s`** | **`3.74 ms`** | **`494 → 155 px` (`−68.6%`)** | — |
+
+### 3. Hotspot CNN Performance (`batch=32, 256×256`) & Accuracy (1,200 Clips, 25 Epochs)
+| Precision | ms/batch | tiles/sec | Peak VRAM | Accuracy | Precision | Recall | F1 | FAR |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| FP32 | `6.007` | `5,327.3` | `152.10 MB` | `90.00%` | `90.76%` | `89.26%` | `90.00%` | `9.24%` |
+| **FP16** | **`3.480`** | **`9,194.9`** | **`122.30 MB`** | **`90.00%`** | **`90.76%`** | **`89.26%`** | **`90.00%`** | **`9.24%`** |
+| BF16 *(T4 Turing)* | `9.950` | `3,216.1` | `88.71 MB` | — | — | — | — | — |
+| FP4 E2M1 *(sim)* | `5.935` | `5,392.0` | `152.59 MB` | `87.08%` | `80.41%` | `98.35%` | `88.48%` | `24.37%` |
+
+> **Hardware notes:**
+> - **FP16** delivers a **`1.73×` speedup** and **`−19.6%` VRAM** with **zero accuracy loss** on T4 Tensor Cores.
+> - **BF16** regresses in latency on Turing (`sm_75`) because native BF16 Tensor Cores arrived with Ampere (`sm_80`).
+> - **`FP4_E2M1_sim`** uses fake-quantized FP32 storage to measure algorithmic/yield degradation (`−2.92%` acc, `−1.52%` F1, `98.35%` recall); real 4-bit speedups require packed storage with custom dequant kernels or native FP4 hardware.
+
+### 4. Closed-Loop Hotspot Fix (`Test Clip #0`)
+- **FP16 Detector Output:** Flagged as `HOTSPOT` (True Label = `1`)
+- **Defocused L2 Error:** **`892 px → 160 px` (`82.1%` reduction)** — well below the `652 px` failure threshold
+- **GDSII Export:** `ilt_optimized_mask.gds` (Layers **`1/0`** target, **`2/0`** ILT mask, **`3/0`** printed wafer)
+
+---
+
+## Repository Files
+- `litho_ilt_mvp.py` — Pure NumPy/OpenCV CPU prototype with built-in binary GDSII writer (no PyTorch or `gdstk` required).
+- `litho_ilt_gpu_colab.py` — CUDA/PyTorch/Triton/FP4 benchmark & `gdstk` exporter designed for Google Colab (T4 GPU).
+- `ilt_optimized_mask.gds` — Verified binary GDSII mask overlay ready to open in **KLayout**.
+
+## How to Run
+**Local CPU MVP (Windows/Linux):**
+```bash
+pip install numpy matplotlib opencv-python
+python litho_ilt_mvp.py
