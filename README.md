@@ -60,6 +60,14 @@ An end-to-end prototype bridging **physical design / semiconductor manufacturing
 
 ## How to Run
 **Local CPU MVP (Windows/Linux):**
-```bash
-pip install numpy matplotlib opencv-python
-python litho_ilt_mvp.py
+    pip install numpy matplotlib opencv-python
+    python litho_ilt_mvp.py
+
+**Google Colab (T4 GPU):**
+    pip install -q triton gdstk opencv-python-headless
+    python litho_ilt_gpu_colab.py
+
+## Roadmap
+- Swap in real **ICCAD 2012** (`OpenHSDBench`) and **ICCAD-13 / LithoBench** layout clips.
+- Add **INT8 TensorRT / ONNX Runtime** inference benchmarks alongside FP16 and packed 4-bit kernels.
+- Fuse the complex frequency-space optical multiplication into the Triton kernel.
