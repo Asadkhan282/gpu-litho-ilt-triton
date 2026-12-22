@@ -2,7 +2,7 @@
 
 An end-to-end prototype bridging **physical design / semiconductor manufacturing** and **GPU systems engineering**:
 1. **Physics-labeled lithography hotspot dataset** (1,200 `128×128` clips labeled via optical defocus + dose-variation FFT simulation)
-2. **Quantized Hotspot Detector CNN** (`FP32`, `FP16`, `BF16`, and block-scaled simulated `FP4 E2M1`)
+2. **Quantized Hotspot Detector CNN** (`FP32`, `FP16`, `BF16`, **ONNX INT8 PTQ**, and block-scaled simulated `FP4 E2M1`)
 3. **Two custom fused Triton kernels** (resist sigmoid + L2 loss, and bit-exact dual-pupil complex FFT multiply)
 4. **Differentiable FFT Optical ILT Optimizer** (CPU NumPy baseline + PyTorch CUDA) with **EPE / PVBand / MRC Pareto ablation**
 5. **Closed-loop verification & binary GDSII mask export** (`gdstk` + built-in pure-Python writer for **KLayout** inspection)
@@ -19,6 +19,9 @@ An end-to-end prototype bridging **physical design / semiconductor manufacturing
 
 ### ILT Pareto Ablation: Wafer Fidelity vs. Mask Manufacturability
 <img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/ilt_pareto_ablation.png" alt="ILT Pareto Ablation" width="100%" />
+
+### ONNX Runtime Edge Deployment: FP32 vs. Static INT8 (PTQ)
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/onnx_quantization_comparison.png" alt="ONNX INT8 Quantization Comparison" width="100%" />
 
 ---
 
@@ -66,12 +69,21 @@ An end-to-end prototype bridging **physical design / semiconductor manufacturing
 | **`tv=0.01`** | `193` | `198,300` | `0.84 nm` | `21.97 nm` | **`68`** | `17` | `1,118` | `2` |
 | `tv=0.05` | `413` | `184,800` | `1.64 nm` | `28.00 nm` | `91` | `17` | `1,208` | **`0`** |
 
+### 6. v3 Edge Deployment: ONNX Runtime FP32 vs. Static INT8 (PTQ, CPU `batch=32, 128×128`)
+| Model | Size (KB) | ms/batch | Acc | Recall | F1 | FAR |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| ONNX FP32 | `941.3` | `28.72` | `90.83%` | `89.26%` | `90.76%` | `7.56%` |
+| **ONNX INT8 (PTQ)** | **`244.5`** | **`25.91`** | **`91.25%`** | **`94.21%`** | **`91.57%`** | `11.76%` |
+
+> **Compression:** **`3.85×` smaller** (`941.3 KB → 244.5 KB`) | **CPU latency speedup:** **`1.11×`** | **Recall gain:** **`+4.95%`**
+
 ---
 
 ## Repository Files
 - `litho_ilt_mvp.py` — Pure NumPy/OpenCV CPU prototype with built-in binary GDSII writer (no PyTorch or `gdstk` required).
 - `litho_ilt_gpu_colab.py` — CUDA/PyTorch/Triton/FP4 benchmark & `gdstk` exporter for Google Colab (T4 GPU).
 - `litho_ilt_v2_triton_epe.py` — v2 dual-pupil fused Triton kernel, EPE/PVBand/MRC evaluator, and TV-smoothness Pareto ablation script.
+- `litho_ilt_v3_onnx_int8.py` — v3 ONNX export (`dynamo=False`, `opset 17`) and calibrated static INT8 PTQ deployment benchmark.
 - `ilt_optimized_mask.gds` — Verified binary GDSII mask overlay ready to open in **KLayout**.
 
 ## How to Run
@@ -79,13 +91,15 @@ An end-to-end prototype bridging **physical design / semiconductor manufacturing
     pip install numpy matplotlib opencv-python
     python litho_ilt_mvp.py
 
-**Google Colab (T4 GPU) — v1 & v2:**
-    pip install -q triton gdstk opencv-python-headless
+**Google Colab (T4 GPU) — v1, v2 & v3:**
+    pip install -q triton gdstk opencv-python-headless onnx onnxruntime onnxscript
     python litho_ilt_gpu_colab.py
     python litho_ilt_v2_triton_epe.py
+    python litho_ilt_v3_onnx_int8.py
 
 ## Roadmap
 - [x] Fuse complex frequency-space dual-pupil optical multiplication into Triton (`1.42×`, bit-exact `0.00e+00`).
 - [x] Add Edge Placement Error (EPE), PVBand (`nm²`), and MRC complexity Pareto ablation.
+- [x] Add ONNX Runtime static INT8 (PTQ) export & edge-deployment benchmark (`3.85×` smaller, `1.11×` faster).
 - [ ] Swap in real **ICCAD 2012** (`OpenHSDBench`) and **ICCAD-13 / LithoBench** layout clips.
-- [ ] Add **INT8 TensorRT / ONNX Runtime** inference benchmarks alongside FP16 and packed 4-bit kernels.
+- [ ] Add **packed 4-bit (FP4/INT4) Triton dequant-in-register kernels** and TensorRT comparison.
