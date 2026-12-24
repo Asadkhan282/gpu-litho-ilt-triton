@@ -10,6 +10,27 @@ An end-to-end open-source platform bridging **semiconductor manufacturing / phys
 
 ---
 
+## Visual Results
+
+### Custom Fused Triton Kernels Roofline (`NVIDIA T4, sm_75`)
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/triton_kernels_summary.png" alt="Custom Fused Triton Kernels Summary" width="100%" />
+
+### Hopkins TCC Partial-Coherence ILT (`K=8`, Annular, 3 Process Corners)
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/hopkins_tcc_ilt_report.png" alt="Hopkins TCC Process-Window ILT Report" width="100%" />
+
+### Full-Layout `1024×1024` Tile-and-Halo Engine (CNN Triage → Stitched ILT)
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/full_layout_tcc_ilt.png" alt="Full-Layout 1024x1024 Tile-and-Halo ILT" width="100%" />
+
+### MRC-Clean vs. Unregularized Mask (`−99.6%` Sub-MRC Specks)
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/phase3_1_mrc_comparison.png" alt="MRC-Clean vs Unregularized ILT Comparison" width="100%" />
+
+### Earlier Prototype Visuals (v1–v2)
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/closed_loop_summary.png" alt="Closed-Loop Summary" width="100%" />
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/ilt_optimization_report.png" alt="ILT Optimization Report" width="100%" />
+<img src="https://raw.githubusercontent.com/Asadkhan282/gpu-litho-ilt-triton/main/ilt_pareto_ablation.png" alt="ILT Pareto Ablation" width="100%" />
+
+---
+
 ## Verified Benchmark Results (NVIDIA T4 GPU, `sm_75`)
 
 ### 1. Custom Fused Triton Kernels
@@ -40,6 +61,7 @@ An end-to-end open-source platform bridging **semiconductor manufacturing / phys
 
 ### 4. Full-Layout `1024×1024` Tile-and-Halo Engine + MRC-Clean GDSII
 - **FP16 CNN Triage:** Flagged **`4/4` true hotspots (`0` false alarms)**, skipping 12 clean tiles (**`4.0×` ILT compute saved**).
+- **Binary GDSII Export:** `full_layout_tcc_ilt_mrc.gds` (`339,170 bytes`, ready for **KLayout** — Layer `1/0` target, Layer `2/0` MRC-clean ILT mask).
 
 | Metric | Target (Naive) | Unregularized ILT | **MRC-Clean ILT** |
 | :--- | :---: | :---: | :---: |
